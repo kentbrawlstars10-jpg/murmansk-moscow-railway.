@@ -1,1 +1,12 @@
-# murmansk-moscow-railway.
+# Рельсы: Мурманск — Москва
+
+Игра лежит в `www/index.html`. Папка `.github/workflows` собирает APK и IPA.
+
+## Как собрать
+1. Загрузите все файлы из этой папки в корень репозитория (кнопка «Add file → Upload files»).
+2. Вкладка **Actions → Build APK and IPA → Run workflow**.
+3. Когда сборка закончится, скачайте файлы из блока **Artifacts**: `railway-apk` и `railway-ipa-unsigned`.
+
+## Установка
+- **APK** (debug): разрешите установку из неизвестных источников и откройте файл на телефоне.
+- **IPA без подписи**: ставится через Sideloadly или AltStore со своим Apple ID (подписывают они). Без подписи напрямую на iPhone не установится.
