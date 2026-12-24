@@ -1,52 +1,55 @@
 name: Build APK and IPA
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
+on: workflow_dispatch
+
 jobs:
   android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with:
+          node-version: 22
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - run: npm install
-      - name: Bundle three.js locally
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build APK
         run: |
-          curl -L -o www/three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
-          sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#' www/index.html
-      - run: npx cap add android
-      - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+          mkdir -p app/www
+          rsync -a --exclude app --exclude .git --exclude .github ./ app/www/
+          cd app
+          npm init -y
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
+          npx cap init App com.example.app --web-dir www
+          npx cap add android
+          cd android
+          ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: railway-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: npm install
-      - name: Bundle three.js locally
+        with:
+          node-version: 22
+      - name: Build unsigned IPA
         run: |
-          curl -L -o www/three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
-          sed -i '' 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#' www/index.html
-      - run: npx cap add ios
-      - run: npx cap sync ios
-      - name: Build unsigned archive
-        run: |
-          cd ios/App
-          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath "$PWD/build/App.xcarchive" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive
-      - name: Pack unsigned IPA
-        run: |
-          mkdir -p out/Payload
-          cp -R ios/App/build/App.xcarchive/Products/Applications/App.app out/Payload/
-          (cd out && zip -qry ../railway-unsigned.ipa Payload)
+          mkdir -p app/www
+          rsync -a --exclude app --exclude .git --exclude .github ./ app/www/
+          cd app
+          npm init -y
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/ios@8
+          npx cap init App com.example.app --web-dir www
+          npx cap add ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r App.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: railway-ipa-unsigned
-          path: railway-unsigned.ipa
+          name: ipa
+          path: app/App.ipa
